@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="docs/banner.webp" alt="SplitInTech motion library — gestures, motion, navigation, and haptics" width="100%">
-</p>
-
 <h1 align="center">Moggridge</h1>
 
 <p align="center"><strong>Motion with a place to go—and a way back.</strong></p>
@@ -18,6 +14,24 @@ Moggridge is the standalone home of **`@splitin/react-mobile-interactions`**, or
 **Current status:** the source is a `1.0.0-beta.2` candidate (adds [screen transitions for React Router](docs/screen-transitions.md)). Moving it here does not publish that version to npm. Existing registry releases may expose only the earlier API. Use the packed-source installation below to try the new adapters. Browser and automated native checks are separate from physical-device, installed-PWA, and stable-release qualification; see [release status](docs/release.md).
 
 [Try the lab](#run-the-motion-lab) · [Web quick start](#web-quick-start) · [React Native](#react-native) · [API entrypoints](#api-entrypoints) · [Compatibility](docs/compatibility.md) · [Migration](docs/migration.md)
+
+**Try a gesture in the browser, tune its motion and see how it behaves on the way back.**
+
+![The web motion workshop with spring parameters, reduced motion and live press examples](docs/screenshots/overview.png)
+
+*The local web lab built from examples/web. The native examples run separately.*
+
+[Launch the lab](#run-the-motion-lab) · [React](#web-quick-start) · [React Native](#react-native) · [API entry points](#api-entrypoints)
+
+## Three experiments in the motion lab
+
+| Scenario | Try this | Look for |
+| --- | --- | --- |
+| Give a button a lighter touch | Compare press compression and mechanical press in the catalog. Change one setting at a time. | The button should release cleanly if you move away before lifting. |
+| Expand a card into detail | Open the card studio, select an item and reverse the transition. | The return path should make it obvious which card you came from. |
+| Respect reduced motion | Repeat the interaction with reduced motion enabled. | Check that focus, navigation and the final state still make sense without the full transition. |
+
+Start with the web lab to decide what you want the interaction to communicate. Then test gesture conflicts, back handling and focus in the app that will own those decisions. The separate [native examples](examples) are the right place to check device behavior.
 
 ## What it does
 
