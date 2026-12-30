@@ -13,6 +13,46 @@ interface MediaContextValue {
   setDestination: (id: string | null) => void;
   destination: string | null;
 }
+
+function observeSlotPosition(slot: HTMLElement, update: () => void) {
+  const parent = slot.parentElement;
+  if (!parent) return;
+  let last = slot.getBoundingClientRect();
+  let frame: number | null = null;
+  const queueMeasurement = () => {
+    if (frame !== null) return;
+    frame = requestAnimationFrame(() => {
+      frame = null;
+      const next = slot.getBoundingClientRect();
+      if (last.x === next.x && last.y === next.y) return;
+      last = next;
+      update();
+    });
+  };
+  // A sibling can move a slot while leaving the slot's own size unchanged.
+  const layout = typeof MutationObserver === "undefined" ? null : new MutationObserver((records) => {
+    if (records.some(({ target }) => !(target instanceof Element && target.closest("[data-media-host]")))) {
+      queueMeasurement();
+    }
+  });
+  layout?.observe(parent, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ["class", "style", "hidden", "open"],
+  });
+  const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(queueMeasurement);
+  for (let ancestor: HTMLElement | null = parent; ancestor; ancestor = ancestor.parentElement) {
+    resize?.observe(ancestor);
+  }
+  return () => {
+    layout?.disconnect();
+    resize?.disconnect();
+    if (frame !== null) cancelAnimationFrame(frame);
+  };
+}
+
 const Context = createContext<MediaContextValue | null>(null);
 export function useMediaHost() {
   const value = useContext(Context);
@@ -45,7 +85,8 @@ export function MediaHost({
     destinationRef = useRef(destination),
     transition = useMotionTransition(),
     transitionRef = useRef(transition),
-    element = useRef<HTMLDivElement>(null);
+    element = useRef<HTMLDivElement>(null),
+    stopPositionObserver = useRef<(() => void) | undefined>(undefined);
   const pointerEvents = useRef(style?.pointerEvents);
   pointerEvents.current = style?.pointerEvents;
   destinationRef.current = destination;
@@ -119,6 +160,10 @@ export function MediaHost({
     },
     [x, y, width, height],
   );
+  const watchPosition = useCallback((slot?: HTMLElement) => {
+    stopPositionObserver.current?.();
+    stopPositionObserver.current = slot ? observeSlotPosition(slot, measure) : undefined;
+  }, [measure]);
   const register = useCallback(
     (id: string, slot: HTMLElement) => {
       observers.current.get(id)?.disconnect();
@@ -129,29 +174,33 @@ export function MediaHost({
           : new ResizeObserver(() => measure());
       observer?.observe(slot);
       if (observer) observers.current.set(id, observer);
+      if (destinationRef.current === id) watchPosition(slot);
       measure();
       return () => {
         if (slots.current.get(id) === slot) {
           slots.current.delete(id);
           observers.current.get(id)?.disconnect();
           observers.current.delete(id);
+          if (destinationRef.current === id) watchPosition();
           measure();
         }
       };
     },
-    [measure],
+    [measure, watchPosition],
   );
   useEffect(() => {
     measure(true);
+    watchPosition(destination ? slots.current.get(destination) : undefined);
     const update = () => measure();
     window.addEventListener("resize", update);
     window.addEventListener("scroll", update, true);
     return () => {
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
+      watchPosition();
       animations.current.forEach((animation) => animation.stop());
     };
-  }, [destination, measure, style?.pointerEvents]);
+  }, [destination, measure, style?.pointerEvents, watchPosition]);
   const callback = useRef(onDestinationChange);
   callback.current = onDestinationChange;
   const setDestination = useCallback((id: string | null) => {
