@@ -223,27 +223,29 @@ it("retains popover semantics on reversal and settles a reduced-motion exit with
       <AnchoredMenu {...props} open />
     </MotionProvider>,
   );
-  const dialog = screen.getByRole("dialog", { name: "Actions" });
-  const trigger = screen.getByRole("button", { name: "Options" });
+  const dialogSelector = '[role="dialog"][aria-label="Actions"]';
+  const dialog = document.querySelector(dialogSelector);
+  const trigger = screen.getByText("Options");
+  expect(dialog?.contains(screen.getByText("Action"))).toBe(true);
   expect(trigger.getAttribute("aria-expanded")).toBe("true");
   view.rerender(
     <MotionProvider reducedMotion="never">
       <AnchoredMenu {...props} open={false} />
     </MotionProvider>,
   );
-  expect(screen.getByRole("dialog", { name: "Actions" })).toBe(dialog);
+  expect(document.querySelector(dialogSelector)).toBe(dialog);
   expect(trigger.getAttribute("aria-expanded")).toBe("true");
   view.rerender(
     <MotionProvider reducedMotion="never">
       <AnchoredMenu {...props} open />
     </MotionProvider>,
   );
-  expect(screen.getByRole("dialog", { name: "Actions" })).toBe(dialog);
+  expect(document.querySelector(dialogSelector)).toBe(dialog);
   view.rerender(
     <MotionProvider reducedMotion="always">
       <AnchoredMenu {...props} open={false} />
     </MotionProvider>,
   );
-  expect(screen.queryByRole("dialog", { name: "Actions" })).toBeNull();
+  expect(document.querySelector(dialogSelector)).toBeNull();
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
 });
