@@ -50,6 +50,13 @@ async function checkMediaContinuity(app) {
   await app.getByRole("button", { name: "Play video" }).click();
   await expect.poll(playbackTime).toBeGreaterThan(0.1);
   const source = await video.evaluate((element) => element.currentSrc);
+  const beforeDismissal = await playbackTime();
+  const inlineTop = await video.evaluate((element) => element.getBoundingClientRect().top);
+  await checkPointerDismissal(app);
+  await expectLanding("inline");
+  assert.notEqual(await video.evaluate((element) => element.getBoundingClientRect().top), inlineTop);
+  await expect.poll(playbackTime).toBeGreaterThan(beforeDismissal + 0.05);
+
   for (const [control, slot] of [["Expand video", "expanded"], ["Return video", "inline"]]) {
     const before = await playbackTime();
     await app.getByRole("button", { name: control }).click();
@@ -126,7 +133,6 @@ export async function checkInstalledPWA(root) {
         await expect(trigger).toHaveAttribute("aria-expanded", "false");
         await expect(trigger).toBeFocused();
       }
-      await checkPointerDismissal(app);
       await checkMediaContinuity(app);
     } finally {
       await cdp.send("PWA.uninstall", { manifestId });
