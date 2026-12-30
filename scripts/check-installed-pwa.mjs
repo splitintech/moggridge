@@ -20,6 +20,49 @@ async function windowForPage(cdp, page) {
   }
 }
 
+async function checkPointerDismissal(app) {
+  const notice = app.getByText("Drag notice to dismiss");
+  const bounds = await notice.boundingBox();
+  assert.ok(bounds);
+  const x = bounds.x + 20;
+  const y = bounds.y + bounds.height / 2;
+  await app.mouse.move(x, y);
+  await app.mouse.down();
+  await app.mouse.move(x + 160, y, { steps: 16 });
+  await expect.poll(async () => (await notice.boundingBox())?.x ?? 0).toBeGreaterThan(bounds.x + 65);
+  await app.mouse.up();
+  await expect(notice).toHaveCount(0);
+  await expect(app.getByText("Notice dismissed")).toBeVisible();
+}
+
+async function checkMediaContinuity(app) {
+  const video = app.getByTestId("continuity-player");
+  const player = await video.elementHandle();
+  assert.ok(player);
+  const parent = await player.evaluateHandle((element) => element.parentElement);
+  const playbackTime = () => video.evaluate((element) => element.currentTime);
+  const expectLanding = (slotId) => expect.poll(() => video.evaluate((element, id) => {
+    const slot = document.querySelector(`[data-media-slot="${id}"]`).getBoundingClientRect();
+    const rect = element.getBoundingClientRect();
+    return Math.max(...["x", "y", "width", "height"].map((key) => Math.abs(rect[key] - slot[key])));
+  }, slotId)).toBeLessThan(2);
+  await expectLanding("inline");
+  await app.getByRole("button", { name: "Play video" }).click();
+  await expect.poll(playbackTime).toBeGreaterThan(0.1);
+  const source = await video.evaluate((element) => element.currentSrc);
+  for (const [control, slot] of [["Expand video", "expanded"], ["Return video", "inline"]]) {
+    const before = await playbackTime();
+    await app.getByRole("button", { name: control }).click();
+    await expectLanding(slot);
+    await expect.poll(playbackTime).toBeGreaterThan(before + 0.05);
+    assert.equal(await video.evaluate((element, original) => element === original, player), true);
+    assert.equal(await video.evaluate((element, original) => element.parentElement === original, parent), true);
+    assert.equal(await video.evaluate((element) => element.currentSrc), source);
+    assert.equal(await video.evaluate((element) => element.paused), false);
+    await expect(app.locator("video")).toHaveCount(1);
+  }
+}
+
 export async function checkInstalledPWA(root) {
   const server = await preview({ root, preview: { host: "127.0.0.1", port: 0 } });
   const { port } = server.httpServer.address();
@@ -83,6 +126,8 @@ export async function checkInstalledPWA(root) {
         await expect(trigger).toHaveAttribute("aria-expanded", "false");
         await expect(trigger).toBeFocused();
       }
+      await checkPointerDismissal(app);
+      await checkMediaContinuity(app);
     } finally {
       await cdp.send("PWA.uninstall", { manifestId });
     }
@@ -91,7 +136,7 @@ export async function checkInstalledPWA(root) {
       cdp.send("PWA.launch", { manifestId }),
       (error) => error.message.endsWith(`Failed to launch ${manifestId}`),
     );
-    console.log(`Chromium ${browser.version()}: installed packed React 19 PWA, launched a standalone window, checked keyboard popover and focus, and uninstalled the app`);
+    console.log(`Chromium ${browser.version()}: installed packed React 19 PWA, launched a standalone window, checked keyboard popover and focus, pointer dismissal, advancing media continuity, and uninstalled the app`);
   } finally {
     try {
       await context?.close();

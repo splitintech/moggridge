@@ -35,6 +35,7 @@ try {
   if (runInstalledPWA) {
     const fixture=new URL('../tests/consumers/pwa/',import.meta.url);
     cpSync(new URL('public/',fixture),join(cwd,'public'),{recursive:true});
+    cpSync(new URL('../examples/web/public/continuity.mp4',import.meta.url),join(cwd,'public','continuity.mp4'));
     cpSync(new URL('main.tsx.fixture',fixture),join(cwd,'main.tsx'));
     const index=join(cwd,'index.html');
     writeFileSync(index,`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Motion consumer</title><link rel="manifest" href="/manifest.webmanifest"></head><body>${readFileSync(index,'utf8')}</body></html>`);
