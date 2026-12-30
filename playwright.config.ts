@@ -10,9 +10,9 @@ export default defineConfig({
     launchOptions: { timeout: 30000 },
   },
   webServer: {
-    command: "npm run dev:lab",
+    command: "npm run build:lab && npx --no-install vite preview --config examples/web/vite.config.ts --host 127.0.0.1 --port 4177 --strictPort",
     url: "http://127.0.0.1:4177",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },

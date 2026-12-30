@@ -64,24 +64,81 @@ test("all thirteen patterns render and keyboard alternatives change host state",
   await expect(page.locator(".reward-badge")).toContainText("100");
   expect(errors).toEqual([]);
 });
-test("sheet and anchored popover close with Escape and restore focus", async ({
-  page,
-}) => {
+test("keyboard opens nested surfaces and Escape restores focus in layer order", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "Open sheet" }).click();
-  await expect(
-    page.getByRole("dialog", { name: "Home details" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Collapse sheet" }).click();
+  const sheetTrigger = page.getByRole("button", { name: "Open sheet" });
+  await sheetTrigger.focus();
+  await page.keyboard.press("Enter");
+  const sheet = page.getByRole("dialog", { name: "Home details" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Collapse sheet" })).toBeFocused();
+  const menuTrigger = sheet.getByRole("button", { name: "Sheet options" });
+  await menuTrigger.focus();
+  await page.keyboard.press("Enter");
+  const menu = page.getByRole("dialog", { name: "Sheet options" });
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("button", { name: "Copy details" })).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(menu).toHaveCount(0);
+  await expect(sheet).toBeVisible();
+  await expect(menuTrigger).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await expect(sheetTrigger).toBeFocused();
+});
+
+test("controlled popover reverses a sampled exit, then settles animated and reduced-motion closes", async ({ page }) => {
+  const start = new Date("2026-12-30T00:00:00Z");
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(start.getTime() + 1000);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   const trigger = page.getByRole("button", { name: "Home options" });
-  await trigger.click();
-  await expect(
-    page.getByRole("button", { name: "Save this home" }),
-  ).toBeVisible();
+  const menu = page.getByRole("dialog", { name: "Home options" });
+  const action = menu.getByRole("button", { name: "Save this home" });
+  const opacity = () => menu.evaluate((element) => Number(getComputedStyle(element).opacity));
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await page.clock.runFor(1000);
+  await expect(action).toBeFocused();
+  expect(await opacity()).toBe(1);
+  expect(await trigger.getAttribute("aria-expanded")).toBe("true");
+
   await page.keyboard.press("Escape");
+  await page.clock.runFor(48);
+  const exitOpacity = await opacity();
+  expect(exitOpacity).toBeGreaterThan(0);
+  expect(exitOpacity).toBeLessThan(1);
+  const retained = await menu.elementHandle();
+  expect(await trigger.getAttribute("aria-expanded")).toBe("true");
+  // Reopen through the actual trigger while the controlled exit owns the DOM.
+  await trigger.dispatchEvent("click");
+  await page.clock.runFor(1000);
+  expect(await opacity()).toBe(1);
+  expect(await retained?.evaluate((element) => element.isConnected)).toBe(true);
+  await expect(action).toBeFocused();
+
+  await page.keyboard.press("Escape");
+  await page.clock.runFor(1000);
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
   await expect(trigger).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await page.clock.runFor(1000);
+  await page.keyboard.press("Escape");
+  await page.clock.runFor(48);
+  expect(await opacity()).toBeLessThan(1);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // With RAF paused, changing the policy must still remove the retained dialog.
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await page.clock.runFor(1);
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(action).toBeFocused();
+  expect(await opacity()).toBe(1);
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
 });
 test("morph reverses, lands, and returns focus under live reduced motion", async ({
   page,
@@ -104,10 +161,7 @@ test("morph reverses, lands, and returns focus under live reduced motion", async
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
-test("video keeps player,parent,source and time through route and return", async ({
-  page,
-  browserName,
-}) => {
+test("video keeps its player, parent, source and time through route and browser Back", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page
     .getByRole("button", { name: "Spatial & media", exact: true })
@@ -120,13 +174,18 @@ test("video keeps player,parent,source and time through route and return", async
     (window as any).__player = player;
     (window as any).__parent = player.parentElement;
     (window as any).__src = player.currentSrc;
+    (window as any).__reloads = 0;
+    for (const event of ["loadstart", "emptied"]) {
+      player.addEventListener(event, () => (window as any).__reloads++);
+    }
   });
   await expect
     .poll(() =>
       video.evaluate((element) => (element as HTMLVideoElement).currentTime),
     )
     .toBeGreaterThan(0.1);
-  await page.getByRole("button", { name: "Open video route" }).click();
+  const routeTrigger = page.getByRole("button", { name: "Open video route" });
+  await routeTrigger.click();
   await expect(page).toHaveURL(/listing\/demo/);
   await expect(page.getByRole("dialog")).toBeVisible();
   // Visibility starts at the source card. Wait for the expanded player to land
@@ -155,12 +214,24 @@ test("video keeps player,parent,source and time through route and return", async
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await routeTrigger.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/listing\/demo/);
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(routeTrigger).toBeFocused();
+
   expect(
     await video.evaluate(
       (element) =>
         element === (window as any).__player &&
         element.parentElement === (window as any).__parent &&
-        (element as HTMLVideoElement).currentSrc === (window as any).__src,
+        (element as HTMLVideoElement).currentSrc === (window as any).__src &&
+        (window as any).__reloads === 0,
     ),
   ).toBe(true);
   await expect
