@@ -28,8 +28,12 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run check:package
-      - run: npm run check:consumers
       - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run check:consumers
+        if: matrix.node == 22
+      - name: Verify packed consumers and the installed desktop PWA
+        if: matrix.node == 24
+        run: xvfb-run --auto-servernum npm run check:consumers -- --installed-pwa
       - run: npm run test:browser
       - uses: actions/upload-artifact@v4
         if: always()
