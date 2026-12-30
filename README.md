@@ -11,7 +11,7 @@
 
 Moggridge is the standalone home of **`@splitin/react-mobile-interactions`**, originally developed in SplitIn's `open-internal-tools` repository. The npm name and existing root imports stay the same. This repository brings the original swipe/back/navigation primitives, the expanded cross-platform catalog, and the original card-motion studies together in one library.
 
-**Current status:** the source is a `1.0.0-beta.2` candidate (adds [screen transitions for React Router](docs/screen-transitions.md)). Moving it here does not publish that version to npm. Existing registry releases may expose only the earlier API. Use the packed-source installation below to try the new adapters. Browser and automated native checks are separate from physical-device, installed-PWA, and stable-release qualification; see [release status](docs/release.md).
+**Current status.** Use the packed-source installation below to try the `1.0.0-beta.2` candidate, including [screen transitions for React Router](docs/screen-transitions.md). npm's `latest` tag still installs `0.1.0`, which exposes the original root API. See the [release matrix and upgrade path](docs/release.md) for qualification and publication status.
 
 [Try the lab](#run-the-motion-lab) · [Web quick start](#web-quick-start) · [React Native](#react-native) · [API entrypoints](#api-entrypoints) · [Compatibility](docs/compatibility.md) · [Migration](docs/migration.md)
 

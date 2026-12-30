@@ -100,13 +100,18 @@ jobs:
             ${{ runner.temp }}/motion-android-receipt
   ios-release-simulator:
     if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 45
     defaults:
       run:
         working-directory: examples/bare-native
     steps:
       - uses: actions/checkout@v4
+      - name: Select the simulator toolchain
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+          xcodebuild -version
+          xcrun simctl list runtimes
       - uses: actions/setup-node@v4
         with:
           node-version: "24"

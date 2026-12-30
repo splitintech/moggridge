@@ -1,41 +1,34 @@
 {
-  "buildSHA": null,
+  "buildSHA": "5740b7596b261d85601364dbb63656a9e7e323d0",
   "gates": {
     "core": {
       "status": "passed",
       "artifacts": [
-        "docs/evidence/motion-compat-tests.txt"
+        "docs/evidence/functional-readiness-2026-12-30.md"
       ]
     },
     "compatibility": {
       "status": "passed",
       "artifacts": [
-        "docs/compatibility.md",
-        "docs/evidence/motion-compat-tests.txt",
-        "docs/evidence/motion-final-consumers.txt"
+        "docs/evidence/functional-readiness-2026-12-30.md"
       ]
     },
     "package": {
       "status": "passed",
       "artifacts": [
-        "docs/evidence/motion-final-package-check.txt",
-        "docs/evidence/motion-final-consumers.txt",
-        "docs/evidence/native-recovery-artifacts.json",
-        "docs/evidence/native-tested-source.json"
+        "docs/evidence/functional-readiness-2026-12-30.md"
       ]
     },
     "web": {
       "status": "passed",
       "artifacts": [
-        "docs/evidence/motion-final-browser.txt"
+        "docs/evidence/functional-readiness-2026-12-30.md"
       ]
     },
     "nativeAutomated": {
       "status": "passed",
       "artifacts": [
-        "docs/evidence/native-recovery-validation.md",
-        "docs/evidence/native-recovery-artifacts.json",
-        "docs/evidence/native-tested-source.json"
+        "docs/evidence/functional-readiness-2026-12-30.md"
       ]
     },
     "splitinRollout": {
@@ -45,16 +38,34 @@
     },
     "physicalIOS": {
       "status": "unavailable",
-      "artifacts": []
+      "artifacts": [],
+      "reason": "Requires a physical iPhone receipt for the exact release build."
     },
     "physicalAndroid": {
       "status": "unavailable",
-      "artifacts": []
+      "artifacts": [],
+      "reason": "Requires a physical Android receipt for the exact release build."
     },
     "installedPWA": {
       "status": "unavailable",
-      "artifacts": []
+      "artifacts": [],
+      "reason": "Requires an installed PWA and browser/OS-specific acceptance."
+    },
+    "virtualIOS": {
+      "status": "pending",
+      "artifacts": [],
+      "reason": "The first hosted job queued on Arm. The Intel Release simulator still needs a completed Maestro receipt."
+    },
+    "virtualAndroid": {
+      "status": "pending",
+      "artifacts": [],
+      "reason": "The first hosted job failed in SDK setup. The corrected Release emulator job still needs a completed Maestro receipt."
+    },
+    "npmRegistry": {
+      "status": "pending",
+      "artifacts": [],
+      "reason": "Registry latest is 0.1.0. The beta.2 version returned HTTP 404, and the owner must approve trusted publishing and the beta tag."
     }
   },
-  "sourceDigest": "67455c1d38d02002ab6056d11a04d234b3b3ae3cc2ca7614e35afd950508e218"
+  "sourceDigest": "a2b3846e417960f5248b90d242994b55771bb031790fada28893be89a6e715a7"
 }

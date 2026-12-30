@@ -1,6 +1,6 @@
 # moggridge implementation and acceptance plan
 
-30 December 2026 · Proposed work · [Functional readiness audit](https://github.com/splitintech/moggridge/blob/12984b7bf7e10b2363a06dad199b58163e3599e0/docs/audits/2026-12-30-functional-readiness.md) · [Planning baseline](https://github.com/splitintech/moggridge/commit/12984b7bf7e10b2363a06dad199b58163e3599e0).
+30 December 2026 · Execution record · [Functional readiness audit](https://github.com/splitintech/moggridge/blob/12984b7bf7e10b2363a06dad199b58163e3599e0/docs/audits/2026-12-30-functional-readiness.md) · [Planning baseline](https://github.com/splitintech/moggridge/commit/12984b7bf7e10b2363a06dad199b58163e3599e0).
 
 **Starting point.** The web package and tests pass locally. Native-device and release claims depend on separate qualification.
 
@@ -48,6 +48,16 @@ Run existing web/native consumer and packaging checks against the declared peer 
 Update the existing qualification record with candidate SHA, browser/device evidence, cold install results and unresolved combinations. If distributing through npm, verify the declared beta via registry and clean install.
 
 **Acceptance.** The worked examples run on the released artifact and the compatibility table matches the devices and versions actually exercised.
+
+## Execution outcomes
+
+| Step | Outcome |
+| --- | --- |
+| 1. Controlled popover timing | The original case took 36.575 seconds alone and 38.366 seconds in the unrestricted 157-test suite. The replacement assertion failed against the original source because the dialog remained mounted and expanded during a reduced-motion close. The retained-presence hook now settles reduced and disabled motion directly. The browser test separately samples an animated exit, reverses the same node, and enforces normal exit completion and focus restoration. |
+| 2. Browser semantics | The built fixture covers nested sheet and popover Escape order, focus restoration, card studies, active-media identity and playback, and browser Back. See the [browser matrix](../evidence/functional-readiness-2026-12-30.md#browser-matrix). |
+| 3. Native devices | Clean Expo and bare native fixtures passed TypeScript and 20 source-contract checks, and Metro resolved the packed package for Expo iOS/Android Hermes and bare Android builds. The hosted virtual-device flow exercises a Release fixture. The first Android job failed during SDK setup before building the app. The corrected workflow uses the runner's SDK manager and Google's versioned API 37 platform. Physical-device checks still require an operator and the exact release build. |
+| 4. Consumers and namespace | React 18.3.1 and 19.3.0 cold packed installs passed with npm's default peer resolution, including tarball integrity, ESM/CJS context identity, SSR, TypeScript and Vite. The existing `0.1.0` release was installed separately from npm and exposes its legacy root, while exact beta.2 registry lookup is still unavailable. The [upgrade path](../release.md#registry-and-upgrade-path) records both install paths and the owner decision for the shared namespace. |
+| 5. Release matrix | [Qualification](../qualification.json) binds recorded completed gates to the measured source. The [package evidence](../evidence/functional-readiness-2026-12-30.md) records browser and toolchain versions plus pending virtual-device, physical-device, installed PWA, SplitIn route-pilot and registry evidence. |
 
 ## Verification
 
