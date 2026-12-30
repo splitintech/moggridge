@@ -56,6 +56,7 @@ export function ElasticSheet({
     animation = useRef<ReturnType<typeof animate> | null>(null);
   const [keyboard, setKeyboard] = useState(0),
     [index, setIndex] = useState(initialSnap);
+  const returnFocus = useRef<HTMLElement | null>(null);
   const { present, progress: presence } = useRetainedPresence(open);
   const visualY = useTransform(
     () =>
@@ -132,7 +133,21 @@ export function ElasticSheet({
             }}
           />
         </Dialog.Overlay>
-        <Dialog.Content asChild aria-describedby={undefined}>
+        <Dialog.Content
+          asChild
+          aria-describedby={undefined}
+          onOpenAutoFocus={() => {
+            const active = document.activeElement;
+            returnFocus.current = active instanceof HTMLElement ? active : null;
+          }}
+          onCloseAutoFocus={(event) => {
+            const target = returnFocus.current;
+            if (target?.isConnected && document.activeElement === document.body) {
+              event.preventDefault();
+              target.focus({ preventScroll: true });
+            }
+          }}
+        >
           <motion.section
             drag="y"
             dragControls={controls}

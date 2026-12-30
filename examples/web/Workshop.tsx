@@ -320,6 +320,7 @@ function Scenes({
   log: (message: string) => void;
 }) {
   const [sheet, setSheet] = useState(false),
+    [menuOpen, setMenuOpen] = useState(false),
     [selected, setSelected] = useState("Monthly"),
     [target, setTarget] = useState<HTMLButtonElement | null>(null),
     [liked, setLiked] = useState(false),
@@ -441,6 +442,18 @@ function Scenes({
               snapPoints={[0, 220, 420]}
               dismissOffset={560}
             >
+              <AnchoredMenu
+                trigger={<button>Sheet options</button>}
+                label="Sheet options"
+              >
+                <div className="motion-workshop-portal">
+                  <div className="menu">
+                    <button onClick={() => log("sheet · copied")}>
+                      Copy details
+                    </button>
+                  </div>
+                </div>
+              </AnchoredMenu>
               {Array.from({ length: 18 }, (_, index) => (
                 <p key={index}>
                   Room detail {index + 1} — scroll inside the sheet.
@@ -558,6 +571,8 @@ function Scenes({
             <AnchoredMenu
               trigger={<button disabled={disabled}>Home options ↗</button>}
               label="Home options"
+              open={menuOpen}
+              onOpenChange={setMenuOpen}
             >
               <div className="motion-workshop-portal">
                 <div className="menu">

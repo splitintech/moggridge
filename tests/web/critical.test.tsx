@@ -212,7 +212,7 @@ it("retains sheet semantics through exit and cancels exit when reopened", async 
   );
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
-it("retains popover during exit and supports controlled reversal", async () => {
+it("retains popover semantics on reversal and settles a reduced-motion exit without a frame", () => {
   const props = {
     label: "Actions",
     trigger: <button>Options</button>,
@@ -223,25 +223,29 @@ it("retains popover during exit and supports controlled reversal", async () => {
       <AnchoredMenu {...props} open />
     </MotionProvider>,
   );
-  expect(screen.getByText("Action")).toBeTruthy();
+  const dialogSelector = '[role="dialog"][aria-label="Actions"]';
+  const dialog = document.querySelector(dialogSelector);
+  const trigger = screen.getByText("Options");
+  expect(dialog?.contains(screen.getByText("Action"))).toBe(true);
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
   view.rerender(
     <MotionProvider reducedMotion="never">
       <AnchoredMenu {...props} open={false} />
     </MotionProvider>,
   );
-  expect(screen.getByText("Action")).toBeTruthy();
+  expect(document.querySelector(dialogSelector)).toBe(dialog);
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
   view.rerender(
     <MotionProvider reducedMotion="never">
       <AnchoredMenu {...props} open />
     </MotionProvider>,
   );
-  expect(screen.getByText("Action")).toBeTruthy();
+  expect(document.querySelector(dialogSelector)).toBe(dialog);
   view.rerender(
     <MotionProvider reducedMotion="always">
       <AnchoredMenu {...props} open={false} />
     </MotionProvider>,
   );
-  await waitFor(() => expect(screen.queryByText("Action")).toBeNull(), {
-    mutationObserverOptions: { childList: true, subtree: true },
-  });
-}, 60000);
+  expect(document.querySelector(dialogSelector)).toBeNull();
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+});

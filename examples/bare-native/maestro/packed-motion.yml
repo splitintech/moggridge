@@ -1,0 +1,40 @@
+appId: ${MOTION_APP_ID}
+---
+- launchApp:
+    clearState: true
+- assertVisible: Motion ready
+- tapOn: Open motion sheet
+- assertVisible: Sheet position
+- assertVisible: Confirm motion
+- tapOn: Confirm motion
+- assertNotVisible: Confirm motion
+- assertVisible: Motion confirmed
+- tapOn: Open motion sheet
+- assertVisible: Sheet position
+- swipe:
+    from:
+      text: Sheet position
+    direction: DOWN
+    duration: 300
+- assertNotVisible: Confirm motion
+- assertVisible: Motion confirmed
+- tapOn: Open motion sheet
+- assertVisible: Confirm motion
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- assertVisible: Confirm motion
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - pressKey: Back
+      - assertNotVisible: Confirm motion
+      - assertVisible: Motion confirmed
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: Confirm motion
+      - assertNotVisible: Confirm motion
+      - assertVisible: Motion confirmed

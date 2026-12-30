@@ -1,41 +1,35 @@
 {
-  "buildSHA": null,
+  "buildSHA": "43edcaa3d73b34a9c2327eb3414bafd82cd18db2",
   "gates": {
     "core": {
       "status": "passed",
       "artifacts": [
-        "docs/evidence/motion-compat-tests.txt"
+        "docs/evidence/functional-readiness-2026-12-30.md"
       ]
     },
     "compatibility": {
       "status": "passed",
       "artifacts": [
-        "docs/compatibility.md",
-        "docs/evidence/motion-compat-tests.txt",
-        "docs/evidence/motion-final-consumers.txt"
+        "docs/evidence/functional-readiness-2026-12-30.md"
       ]
     },
     "package": {
       "status": "passed",
       "artifacts": [
-        "docs/evidence/motion-final-package-check.txt",
-        "docs/evidence/motion-final-consumers.txt",
-        "docs/evidence/native-recovery-artifacts.json",
-        "docs/evidence/native-tested-source.json"
+        "docs/evidence/functional-readiness-2026-12-30.md"
       ]
     },
     "web": {
       "status": "passed",
       "artifacts": [
-        "docs/evidence/motion-final-browser.txt"
+        "docs/evidence/functional-readiness-2026-12-30.md"
       ]
     },
     "nativeAutomated": {
       "status": "passed",
       "artifacts": [
-        "docs/evidence/native-recovery-validation.md",
-        "docs/evidence/native-recovery-artifacts.json",
-        "docs/evidence/native-tested-source.json"
+        "docs/evidence/functional-readiness-2026-12-30.md",
+        "https://github.com/splitintech/moggridge/actions/runs/52849564821/job/163603491410"
       ]
     },
     "splitinRollout": {
@@ -45,16 +39,45 @@
     },
     "physicalIOS": {
       "status": "unavailable",
-      "artifacts": []
+      "artifacts": [],
+      "reason": "Requires a physical iPhone receipt for the exact release build."
     },
     "physicalAndroid": {
       "status": "unavailable",
-      "artifacts": []
+      "artifacts": [],
+      "reason": "Requires a physical Android receipt for the exact release build."
     },
     "installedPWA": {
       "status": "unavailable",
-      "artifacts": []
+      "artifacts": [],
+      "reason": "Requires physical mobile installed-PWA acceptance against the exact release build."
+    },
+    "desktopInstalledPWA": {
+      "status": "passed",
+      "artifacts": [
+        "docs/evidence/functional-readiness-2026-12-30.md",
+        "https://github.com/splitintech/moggridge/actions/runs/52849526339/job/163603352904"
+      ]
+    },
+    "virtualIOS": {
+      "status": "passed",
+      "artifacts": [
+        "docs/evidence/functional-readiness-2026-12-30.md",
+        "https://github.com/splitintech/moggridge/actions/runs/52849564821/artifacts/18283937432"
+      ]
+    },
+    "virtualAndroid": {
+      "status": "passed",
+      "artifacts": [
+        "docs/evidence/functional-readiness-2026-12-30.md",
+        "https://github.com/splitintech/moggridge/actions/runs/52849564821/artifacts/18282272928"
+      ]
+    },
+    "npmRegistry": {
+      "status": "pending",
+      "artifacts": [],
+      "reason": "Registry latest is 0.1.0. The beta.2 version returned HTTP 404, and the owner must approve trusted publishing and the beta tag."
     }
   },
-  "sourceDigest": "67455c1d38d02002ab6056d11a04d234b3b3ae3cc2ca7614e35afd950508e218"
+  "sourceDigest": "7bc2059f63828ec6ba0bbabf872e4569104129dabb35a3294c223bead2016383"
 }

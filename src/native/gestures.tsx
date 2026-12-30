@@ -21,7 +21,11 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import {
+  Gesture,
+  GestureDetector,
+  GestureHandlerRootView,
+} from "react-native-gesture-handler";
 import { useMotionPolicy, useMotionCancellation } from "./policy";
 import { resolveMomentumTarget } from "../core";
 import { useGestureOwnership } from "./ownership";
@@ -141,77 +145,80 @@ export function ElasticSheet({
       animationType="none"
       onRequestClose={() => { if (dismissible) onOpenChange(false); }}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={{ flex: 1, justifyContent: "flex-end" }}
-      >
-        <Pressable
-          accessibilityLabel="Close sheet"
-          style={{ position: "absolute", inset: 0, backgroundColor: "#0006" }}
-          disabled={!dismissible}
-          onPress={() => { if (dismissible) onOpenChange(false); }}
-        />
-        <Animated.View
-          testID={testID}
-          accessibilityViewIsModal
-          style={[
-            {
-              backgroundColor: "white",
-              overflow: "hidden",
-              paddingBottom: bottomInset,
-            },
-            style,
-            animated,
-          ]}
+      {/* Android presents Modal in its own native window and gesture root. */}
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={{ flex: 1, justifyContent: "flex-end" }}
         >
-          <GestureDetector gesture={pan}>
-            <Animated.View
-              accessible
-              accessibilityLabel="Sheet position"
-              accessibilityRole="adjustable"
-              accessibilityActions={[
-                { name: "increment" },
-                { name: "decrement" },
-                ...(dismissible ? [{ name: "dismiss" as const }] : []),
-              ]}
-              onAccessibilityAction={(event) => {
-                if (event.nativeEvent.actionName === "dismiss") {
-                  if (dismissible) onOpenChange(false);
-                  return;
-                }
-                const current = points.findIndex(
-                  (point) => point >= extent.value,
-                );
-                const index = Math.max(
-                  0,
-                  Math.min(
-                    points.length - 1,
-                    current +
-                      (event.nativeEvent.actionName === "increment" ? 1 : -1),
-                  ),
-                );
-                extent.value =
-                  enabled && !reducedMotion
-                    ? withSpring(points[index], preset)
-                    : points[index];
-              }}
-              style={{ padding: 16, alignItems: "center" }}
-            >
-              <View
-                style={{
-                  width: 40,
-                  height: 5,
-                  borderRadius: 3,
-                  backgroundColor: "#aaa",
+          <Pressable
+            accessibilityLabel="Close sheet"
+            style={{ position: "absolute", inset: 0, backgroundColor: "#0006" }}
+            disabled={!dismissible}
+            onPress={() => { if (dismissible) onOpenChange(false); }}
+          />
+          <Animated.View
+            testID={testID}
+            accessibilityViewIsModal
+            style={[
+              {
+                backgroundColor: "white",
+                overflow: "hidden",
+                paddingBottom: bottomInset,
+              },
+              style,
+              animated,
+            ]}
+          >
+            <GestureDetector gesture={pan}>
+              <Animated.View
+                accessible
+                accessibilityLabel="Sheet position"
+                accessibilityRole="adjustable"
+                accessibilityActions={[
+                  { name: "increment" },
+                  { name: "decrement" },
+                  ...(dismissible ? [{ name: "dismiss" as const }] : []),
+                ]}
+                onAccessibilityAction={(event) => {
+                  if (event.nativeEvent.actionName === "dismiss") {
+                    if (dismissible) onOpenChange(false);
+                    return;
+                  }
+                  const current = points.findIndex(
+                    (point) => point >= extent.value,
+                  );
+                  const index = Math.max(
+                    0,
+                    Math.min(
+                      points.length - 1,
+                      current +
+                        (event.nativeEvent.actionName === "increment" ? 1 : -1),
+                    ),
+                  );
+                  extent.value =
+                    enabled && !reducedMotion
+                      ? withSpring(points[index], preset)
+                      : points[index];
                 }}
-              />
-            </Animated.View>
-          </GestureDetector>
-          <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
-            {children}
-          </ScrollView>
-        </Animated.View>
-      </KeyboardAvoidingView>
+                style={{ padding: 16, alignItems: "center" }}
+              >
+                <View
+                  style={{
+                    width: 40,
+                    height: 5,
+                    borderRadius: 3,
+                    backgroundColor: "#aaa",
+                  }}
+                />
+              </Animated.View>
+            </GestureDetector>
+            <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
+              {children}
+            </ScrollView>
+          </Animated.View>
+        </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

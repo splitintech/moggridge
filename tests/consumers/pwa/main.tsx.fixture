@@ -1,0 +1,82 @@
+import React, { useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  AnchoredMenu,
+  DismissibleSurface,
+  MediaHost,
+  MediaSlot,
+  MotionProvider,
+  PressableSurface,
+  SurfaceSlideTrack,
+  useMediaHost,
+} from "@splitin/react-mobile-interactions/web";
+import { cardMotionPresets } from "@splitin/react-mobile-interactions/presets";
+
+function MotionConsumer() {
+  const [open, setOpen] = useState(false);
+  const [noticeVisible, setNoticeVisible] = useState(true);
+  return (
+    <MotionProvider>
+      <main>
+        <SurfaceSlideTrack index={1} slideCount={3} spring={cardMotionPresets.slide}>
+          <PressableSurface>Continue</PressableSurface>
+        </SurfaceSlideTrack>
+        <AnchoredMenu
+          label="Motion options"
+          trigger={<button>Open options</button>}
+          open={open}
+          onOpenChange={setOpen}
+        >
+          <button onClick={() => setOpen(false)}>Confirm options</button>
+        </AnchoredMenu>
+        {noticeVisible ? (
+          <DismissibleSurface axis="x" threshold={65} onDismiss={() => setNoticeVisible(false)}>
+            <div style={{ width: 260, padding: "20px 0", userSelect: "none" }}>
+              Drag notice to dismiss
+            </div>
+          </DismissibleSurface>
+        ) : (
+          <p>Notice dismissed</p>
+        )}
+        <MotionMedia />
+      </main>
+    </MotionProvider>
+  );
+}
+
+function MotionMedia() {
+  const video = useRef<HTMLVideoElement>(null);
+  return (
+    <MediaHost
+      initialDestination="inline"
+      renderMedia={
+        <video
+          ref={video}
+          data-testid="continuity-player"
+          src="/continuity.mp4"
+          preload="metadata"
+          playsInline
+          muted
+          style={{ display: "block", width: "100%", height: "100%" }}
+        />
+      }
+    >
+      <button onClick={() => void video.current?.play()}>Play video</button>
+      <MediaDestinations />
+    </MediaHost>
+  );
+}
+
+function MediaDestinations() {
+  const media = useMediaHost();
+  return (
+    <>
+      <button onClick={() => media.setDestination("expanded")}>Expand video</button>
+      <button onClick={() => media.setDestination("inline")}>Return video</button>
+      <MediaSlot slotId="inline" style={{ width: 192, height: 108 }} />
+      <MediaSlot slotId="expanded" style={{ width: 320, height: 180 }} />
+    </>
+  );
+}
+
+createRoot(document.getElementById("root")!).render(<MotionConsumer />);

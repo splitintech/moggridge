@@ -11,6 +11,10 @@ on:
       - "tests/native/**"
       - ".github/workflows/react-mobile-interactions-native.yml"
   workflow_dispatch:
+permissions:
+  contents: read
+env:
+  MAESTRO_CLI_NO_ANALYTICS: "1"
 jobs:
   contracts-and-metro:
     runs-on: ubuntu-latest
@@ -43,6 +47,7 @@ jobs:
   android-release:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: examples/bare-native
@@ -55,7 +60,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
+      - name: Install the Android release toolchain
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.1.12297006"
       - name: Build and pack motion dependency
         working-directory: .
         run: |
@@ -66,22 +74,51 @@ jobs:
           tar -xzf "$RUNNER_TEMP"/motion-packed/*.tgz -C "$RUNNER_TEMP/motion-packed"
           echo "MOTION_PACKAGE_PATH=$RUNNER_TEMP/motion-packed/package" >> "$GITHUB_ENV"
       - run: npm ci
-      - run: cd android && ./gradlew assembleRelease --no-daemon
+      - run: cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+      - run: bash ../../scripts/install-maestro.sh
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 36
+          arch: x86_64
+          working-directory: examples/bare-native
+          script: |
+            mkdir -p "$RUNNER_TEMP/motion-android-receipt"
+            adb shell getprop ro.build.fingerprint > "$RUNNER_TEMP/motion-android-receipt/device.txt"
+            adb install android/app/build/outputs/apk/release/app-release.apk
+            maestro test -e MOTION_APP_ID=com.motionbarefixture --format junit --output "$RUNNER_TEMP/motion-android-receipt/results.xml" --test-output-dir "$RUNNER_TEMP/motion-android-receipt" maestro/packed-motion.yml
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: bare-android-release-fixture
-          path: examples/bare-native/android/app/build/outputs/apk/release/*.apk
+          path: |
+            examples/bare-native/android/app/build/outputs/apk/release/*.apk
+            ${{ runner.temp }}/motion-android-receipt
   ios-release-simulator:
     if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-latest
+    runs-on: macos-15-intel
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: examples/bare-native
     steps:
       - uses: actions/checkout@v4
+      - name: Select the simulator toolchain
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+          xcodebuild -version
+          xcrun simctl list runtimes
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"
@@ -97,5 +134,39 @@ jobs:
           tar -xzf "$RUNNER_TEMP"/motion-packed/*.tgz -C "$RUNNER_TEMP/motion-packed"
           echo "MOTION_PACKAGE_PATH=$RUNNER_TEMP/motion-packed/package" >> "$GITHUB_ENV"
       - run: npm ci
+      - name: Choose and start an installed iPhone simulator
+        run: |
+          receipt="$RUNNER_TEMP/motion-ios-receipt"
+          mkdir -p "$receipt"
+          xcodebuild -version > "$receipt/xcode.txt"
+          uname -m > "$receipt/architecture.txt"
+          xcrun simctl list devices available --json > "$receipt/devices.json"
+          jq -e '[.devices | to_entries | sort_by(.key) | reverse | .[] | .key as $runtime | .value[] | select(.name | startswith("iPhone")) | {name, udid, deviceTypeIdentifier, runtime: $runtime}][0]' "$receipt/devices.json" > "$receipt/selected-device.json"
+          device=$(jq -er .udid "$receipt/selected-device.json")
+          echo "MOTION_IOS_DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device" > "$receipt/boot.log" 2>&1
       - run: cd ios && bundle exec pod install
-      - run: xcodebuild -workspace ios/MotionBareFixture.xcworkspace -scheme MotionBareFixture -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - name: Build the Release fixture for the selected simulator
+        run: |
+          xcodebuild -workspace ios/MotionBareFixture.xcworkspace -scheme MotionBareFixture \
+            -configuration Release -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,id=$MOTION_IOS_DEVICE" \
+            -derivedDataPath "$RUNNER_TEMP/motion-ios-build" CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES build
+      - run: bash ../../scripts/install-maestro.sh
+      - name: Test the installed release fixture
+        shell: bash
+        env:
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "360000"
+        run: |
+          receipt="$RUNNER_TEMP/motion-ios-receipt"
+          app="$RUNNER_TEMP/motion-ios-build/Build/Products/Release-iphonesimulator/MotionBareFixture.app"
+          ditto -c -k --keepParent "$app" "$receipt/MotionBareFixture.app.zip"
+          xcrun simctl bootstatus "$MOTION_IOS_DEVICE" -b 2>&1 | tee -a "$receipt/boot.log"
+          xcrun simctl install "$MOTION_IOS_DEVICE" "$app"
+          bundle_id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
+          maestro --device "$MOTION_IOS_DEVICE" test -e MOTION_APP_ID="$bundle_id" --format junit --output "$receipt/results.xml" --test-output-dir "$receipt" maestro/packed-motion.yml 2>&1 | tee "$receipt/maestro-console.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bare-ios-simulator-receipt
+          path: ${{ runner.temp }}/motion-ios-receipt
