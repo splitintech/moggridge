@@ -134,8 +134,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP"/motion-packed/*.tgz -C "$RUNNER_TEMP/motion-packed"
           echo "MOTION_PACKAGE_PATH=$RUNNER_TEMP/motion-packed/package" >> "$GITHUB_ENV"
       - run: npm ci
-      - run: cd ios && bundle exec pod install
-      - name: Choose an installed iPhone simulator
+      - name: Choose and start an installed iPhone simulator
         run: |
           receipt="$RUNNER_TEMP/motion-ios-receipt"
           mkdir -p "$receipt"
@@ -143,7 +142,10 @@ jobs:
           uname -m > "$receipt/architecture.txt"
           xcrun simctl list devices available --json > "$receipt/devices.json"
           jq -e '[.devices | to_entries | sort_by(.key) | reverse | .[] | .key as $runtime | .value[] | select(.name | startswith("iPhone")) | {name, udid, deviceTypeIdentifier, runtime: $runtime}][0]' "$receipt/devices.json" > "$receipt/selected-device.json"
-          echo "MOTION_IOS_DEVICE=$(jq -er .udid "$receipt/selected-device.json")" >> "$GITHUB_ENV"
+          device=$(jq -er .udid "$receipt/selected-device.json")
+          echo "MOTION_IOS_DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device" > "$receipt/boot.log" 2>&1
+      - run: cd ios && bundle exec pod install
       - name: Build the Release fixture for the selected simulator
         run: |
           xcodebuild -workspace ios/MotionBareFixture.xcworkspace -scheme MotionBareFixture \
@@ -152,13 +154,17 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/motion-ios-build" CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES build
       - run: bash ../../scripts/install-maestro.sh
       - name: Test the installed release fixture
+        shell: bash
+        env:
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "360000"
         run: |
           receipt="$RUNNER_TEMP/motion-ios-receipt"
-          xcrun simctl bootstatus "$MOTION_IOS_DEVICE" -b
           app="$RUNNER_TEMP/motion-ios-build/Build/Products/Release-iphonesimulator/MotionBareFixture.app"
+          ditto -c -k --keepParent "$app" "$receipt/MotionBareFixture.app.zip"
+          xcrun simctl bootstatus "$MOTION_IOS_DEVICE" -b 2>&1 | tee -a "$receipt/boot.log"
           xcrun simctl install "$MOTION_IOS_DEVICE" "$app"
           bundle_id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
-          maestro --device "$MOTION_IOS_DEVICE" test -e MOTION_APP_ID="$bundle_id" --format junit --output "$receipt/results.xml" --test-output-dir "$receipt" maestro/packed-motion.yml
+          maestro --device "$MOTION_IOS_DEVICE" test -e MOTION_APP_ID="$bundle_id" --format junit --output "$receipt/results.xml" --test-output-dir "$receipt" maestro/packed-motion.yml 2>&1 | tee "$receipt/maestro-console.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
