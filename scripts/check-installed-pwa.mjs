@@ -7,6 +7,19 @@ import { preview } from "vite";
 const standalone = (page) =>
   page.evaluate(() => matchMedia("(display-mode: standalone)").matches);
 
+async function windowForPage(cdp, page) {
+  const session = await page.context().newCDPSession(page);
+  try {
+    const { targetInfo } = await session.send("Target.getTargetInfo");
+    const { windowId } = await cdp.send("Browser.getWindowForTarget", {
+      targetId: targetInfo.targetId,
+    });
+    return windowId;
+  } finally {
+    await session.detach();
+  }
+}
+
 export async function checkInstalledPWA(root) {
   const server = await preview({ root, preview: { host: "127.0.0.1", port: 0 } });
   const { port } = server.httpServer.address();
@@ -35,20 +48,26 @@ export async function checkInstalledPWA(root) {
     const tab = context.pages()[0] ?? await context.newPage();
     await tab.goto(startURL);
     assert.equal(await standalone(tab), false);
+    const browserWindow = await windowForPage(cdp, tab);
 
     await cdp.send("PWA.install", { manifestId, installUrlOrBundleUrl: startURL });
     let app;
     try {
       // CDP skips the Chrome install dialog, including its display-mode choice.
       await cdp.send("PWA.changeAppUserSettings", { manifestId, displayMode: "standalone" });
-      let launch;
-      [app, launch] = await Promise.all([
-        context.waitForEvent("page"),
-        cdp.send("PWA.launch", { manifestId }),
-      ]);
-      const appCDP = await context.newCDPSession(app);
-      const { targetInfo } = await appCDP.send("Target.getTargetInfo");
-      assert.equal(targetInfo.targetId, launch.targetId);
+      const { targetId } = await cdp.send("PWA.launch", { manifestId });
+      const { windowId: appWindow } = await cdp.send("Browser.getWindowForTarget", { targetId });
+      assert.notEqual(appWindow, browserWindow);
+      // PWA.launch identifies the tab target; Playwright attaches to its page target.
+      await expect.poll(async () => {
+        for (const page of context.pages()) {
+          if (page !== tab && page.url() === startURL && await windowForPage(cdp, page) === appWindow) {
+            app = page;
+            return true;
+          }
+        }
+        return false;
+      }, { timeout: 10000, message: "Find the React page in the launched app window" }).toBe(true);
       await expect(app).toHaveURL(startURL);
       await expect.poll(() => standalone(app)).toBe(true);
 
