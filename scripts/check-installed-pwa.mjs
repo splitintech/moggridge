@@ -87,7 +87,10 @@ export async function checkInstalledPWA(root) {
       await cdp.send("PWA.uninstall", { manifestId });
     }
     await expect.poll(() => app.isClosed()).toBe(true);
-    await assert.rejects(cdp.send("PWA.launch", { manifestId }), /manifest id|installed/i);
+    await assert.rejects(
+      cdp.send("PWA.launch", { manifestId }),
+      (error) => error.message.endsWith(`Failed to launch ${manifestId}`),
+    );
     console.log(`Chromium ${browser.version()}: installed packed React 19 PWA, launched a standalone window, checked keyboard popover and focus, and uninstalled the app`);
   } finally {
     try {
