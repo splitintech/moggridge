@@ -1,5 +1,5 @@
 {
-  "buildSHA": "5740b7596b261d85601364dbb63656a9e7e323d0",
+  "buildSHA": "43edcaa3d73b34a9c2327eb3414bafd82cd18db2",
   "gates": {
     "core": {
       "status": "passed",
@@ -28,7 +28,8 @@
     "nativeAutomated": {
       "status": "passed",
       "artifacts": [
-        "docs/evidence/functional-readiness-2026-12-30.md"
+        "docs/evidence/functional-readiness-2026-12-30.md",
+        "https://github.com/splitintech/moggridge/actions/runs/52849564821/job/163603491410"
       ]
     },
     "splitinRollout": {
@@ -49,17 +50,28 @@
     "installedPWA": {
       "status": "unavailable",
       "artifacts": [],
-      "reason": "Requires an installed PWA and browser/OS-specific acceptance."
+      "reason": "Requires physical mobile installed-PWA acceptance against the exact release build."
+    },
+    "desktopInstalledPWA": {
+      "status": "passed",
+      "artifacts": [
+        "docs/evidence/functional-readiness-2026-12-30.md",
+        "https://github.com/splitintech/moggridge/actions/runs/52849526339/job/163603352904"
+      ]
     },
     "virtualIOS": {
-      "status": "pending",
-      "artifacts": [],
-      "reason": "The first hosted job queued on Arm. The Intel Release simulator still needs a completed Maestro receipt."
+      "status": "passed",
+      "artifacts": [
+        "docs/evidence/functional-readiness-2026-12-30.md",
+        "https://github.com/splitintech/moggridge/actions/runs/52849564821/artifacts/18283937432"
+      ]
     },
     "virtualAndroid": {
-      "status": "pending",
-      "artifacts": [],
-      "reason": "The first hosted job failed in SDK setup. The corrected Release emulator job still needs a completed Maestro receipt."
+      "status": "passed",
+      "artifacts": [
+        "docs/evidence/functional-readiness-2026-12-30.md",
+        "https://github.com/splitintech/moggridge/actions/runs/52849564821/artifacts/18282272928"
+      ]
     },
     "npmRegistry": {
       "status": "pending",
@@ -67,5 +79,5 @@
       "reason": "Registry latest is 0.1.0. The beta.2 version returned HTTP 404, and the owner must approve trusted publishing and the beta tag."
     }
   },
-  "sourceDigest": "a2b3846e417960f5248b90d242994b55771bb031790fada28893be89a6e715a7"
+  "sourceDigest": "7bc2059f63828ec6ba0bbabf872e4569104129dabb35a3294c223bead2016383"
 }
